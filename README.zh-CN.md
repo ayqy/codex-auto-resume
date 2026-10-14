@@ -134,17 +134,22 @@ GPT-6 系列价格于 2026 年 9 月 24 日根据官方
 [`价格表`](https://developers.openai.com/api/docs/pricing) 及
 [`Astra`](https://developers.openai.com/api/docs/models/gpt-6-astra)、
 [`Sol`](https://developers.openai.com/api/docs/models/gpt-6-sol)、
-[`Luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) 模型页核对。Standard 模式每百万 token 价格如下：
+[`Luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) 模型页核对。
+GPT-6.1 系列价格于 **2026-10-14** 对照官方价格表及
+[`GPT-6.1 Sol`](https://developers.openai.com/api/docs/models/gpt-6.1-sol) 模型页核对，
+目前官方已定价的 6.1 型号为 Sol。Standard 模式每百万 token 价格如下：
 
 | 模型 | 非缓存输入 | 缓存输入 | 缓存写入 | 输出 |
 | --- | ---: | ---: | ---: | ---: |
+| GPT-6.1 Sol | $2 | $0.10 | $2.50 | $10 |
 | GPT-6 Astra | $10 | $1 | $12.50 | $50 |
 | GPT-6 Sol | $2 | $0.20 | $2.50 | $10 |
 | GPT-6 Luna | $0.10 | $0.01 | $0.125 | $0.50 |
 
-对于 GPT-6 系列和 `gpt-5.6` 系列，只要本地 rollout 日志里有对应字段，
+对于 GPT-6 系列（含 GPT-6.1）和 `gpt-5.6` 系列，只要本地 rollout 日志里有对应字段，
 用量报告会按事件级计费规则估算价格，包括：
 `default` / `priority`（含 `fast`）/ `batch` / `flex` service tier、官方 `>272K input tokens` 长上下文倍率，以及可恢复时的 `cache write` 计费。Fast/Priority 价格为 Standard 的 2 倍，Batch/Flex 为其一半；长上下文请求的输入、缓存及缓存写入价格为 2 倍，输出为 1.5 倍。
+GPT-6.1 Sol 还支持 `ultrafast` 计价，价格为 Standard 的 6 倍，并叠加相同的长上下文倍率。
 如果某个 GPT-6 或 `gpt-5.6` 事件在本地日志里没有暴露 cache write token 字段，
 报告仍会估算其余部分，但不会计入无法恢复的缓存写入费用。其他模型仍按当前脚本已支持的
 `非缓存输入`、`缓存输入` 和 `输出` 三类聚合口径估算。这里使用 API token 价格估算，不代表 ChatGPT 订阅额度或积分扣减。

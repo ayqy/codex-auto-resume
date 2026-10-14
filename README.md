@@ -134,18 +134,23 @@ GPT-6 family prices were checked on September 24, 2026 against the official
 [pricing table](https://developers.openai.com/api/docs/pricing) and the
 [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra),
 [Sol](https://developers.openai.com/api/docs/models/gpt-6-sol), and
-[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) model pages. Standard prices per 1M tokens are:
+[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) model pages.
+GPT-6.1 prices were checked on October 14, 2026 against the official pricing table and
+[GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) model page.
+The officially priced GPT-6.1 model is currently Sol. Standard prices per 1M tokens are:
 
 | Model | Uncached input | Cached input | Cache writes | Output |
 | --- | ---: | ---: | ---: | ---: |
+| GPT-6.1 Sol | $2 | $0.10 | $2.50 | $10 |
 | GPT-6 Astra | $10 | $1 | $12.50 | $50 |
 | GPT-6 Sol | $2 | $0.20 | $2.50 | $10 |
 | GPT-6 Luna | $0.10 | $0.01 | $0.125 | $0.50 |
 
-For the GPT-6 and `gpt-5.6` series, the usage report applies event-level
+For the GPT-6 (including GPT-6.1) and `gpt-5.6` series, the usage report applies event-level
 pricing from rollout logs when those log fields are present, including:
 `default`, `priority` (including `fast`), `batch`, and `flex` service tiers, the official `>272K input tokens` long-context
 multiplier, and `cache write` billing when cache-write token fields can be recovered. Fast/Priority costs 2x Standard, while Batch/Flex costs half. For long-context requests, input, cached input, and cache-write rates are doubled and output rates are multiplied by 1.5.
+GPT-6.1 Sol also supports `ultrafast` pricing at 6x Standard, with the same long-context multipliers.
 If a GPT-6 or `gpt-5.6` event does not expose cache-write token fields in the
 local log, the report estimates the visible portion without those cache-write charges.
 Other models continue using the supported

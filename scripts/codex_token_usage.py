@@ -25,7 +25,11 @@ from zoneinfo import ZoneInfo
 # https://developers.openai.com/api/docs/models/gpt-6-astra
 # https://developers.openai.com/api/docs/models/gpt-6-sol
 # https://developers.openai.com/api/docs/models/gpt-6-luna
+# GPT-6.1 prices were checked on 2026-10-14 against the official pricing table:
+# https://developers.openai.com/api/docs/pricing
+# https://developers.openai.com/api/docs/models/gpt-6.1-sol
 PRICES = {
+    "gpt-6.1-sol": {"miss": 2.00, "hit": 0.10, "output": 10.00},
     "gpt-6-astra": {"miss": 10.00, "hit": 1.00, "output": 50.00},
     "gpt-6-sol": {"miss": 2.00, "hit": 0.20, "output": 10.00},
     "gpt-6-luna": {"miss": 0.10, "hit": 0.01, "output": 0.50},
@@ -41,6 +45,11 @@ PRICES = {
     "gpt-5.4-mini": {"miss": 0.75, "hit": 0.075, "output": 4.50},
 }
 EVENT_PRICES = {
+    "gpt-6.1-sol": {
+        "default": {"miss": 2.00, "hit": 0.10, "write": 2.50, "output": 10.00},
+        "priority": {"miss": 4.00, "hit": 0.20, "write": 5.00, "output": 20.00},
+        "ultrafast": {"miss": 12.00, "hit": 0.60, "write": 15.00, "output": 60.00},
+    },
     "gpt-6-astra": {
         "default": {"miss": 10.00, "hit": 1.00, "write": 12.50, "output": 50.00},
         "priority": {"miss": 20.00, "hit": 2.00, "write": 25.00, "output": 100.00},
@@ -606,7 +615,7 @@ def calculate_event_cost(model: str, last_usage: dict, service_tier: str, info: 
     if tier == "batch":
         price_info = {key: value * 0.5 for key, value in EVENT_PRICES[model]["default"].items()}
     else:
-        price_info = EVENT_PRICES[model][tier]
+        price_info = EVENT_PRICES[model].get(tier, EVENT_PRICES[model]["default"])
     input_tokens = int(last_usage.get("input_tokens", 0) or 0)
     cached_input_tokens = int(last_usage.get("cached_input_tokens", 0) or 0)
     output_tokens = int(last_usage.get("output_tokens", 0) or 0)
@@ -995,6 +1004,8 @@ def update_model_tracking(obj: dict, state: dict):
 
 
 def normalize_service_tier(value: Optional[str]) -> str:
+    if value == "ultrafast":
+        return "ultrafast"
     if value in {"priority", "fast"}:
         return "priority"
     if value in {"batch", "flex"}:

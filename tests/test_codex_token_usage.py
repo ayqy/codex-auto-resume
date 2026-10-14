@@ -180,7 +180,7 @@ def test_calculate_cost_supports_gpt_6_astra():
 
 @pytest.mark.parametrize(
     ("model", "expected"),
-    [("gpt-6-sol", 4.64), ("gpt-6-luna", 0.232)],
+    [("gpt-6-sol", 4.64), ("gpt-6-luna", 0.232), ("gpt-6.1-sol", 4.62)],
 )
 def test_calculate_cost_supports_new_gpt_6_models(model, expected):
     module = load_module()
@@ -239,6 +239,80 @@ def test_calculate_event_cost_gpt_6_sol_fast_long_context():
     assert cost["write_cost"] == pytest.approx(0.2)
     assert cost["output_cost"] == pytest.approx(0.3)
     assert cost["total_cost"] == pytest.approx(2.38)
+
+
+@pytest.mark.parametrize(
+    ("tier", "multiplier"),
+    [("default", 1), ("priority", 2), ("fast", 2), ("batch", 0.5), ("flex", 0.5), ("ultrafast", 6)],
+)
+@pytest.mark.parametrize(
+    ("input_tokens", "expected_costs"),
+    [
+        (100_000, (0.06, 0.005, 0.05, 0.10)),
+        (272_000, (0.404, 0.005, 0.05, 0.10)),
+        (272_001, (0.808004, 0.01, 0.10, 0.15)),
+        (300_000, (0.92, 0.01, 0.10, 0.15)),
+    ],
+)
+def test_calculate_event_cost_gpt_6_1_sol_all_tiers_and_contexts(tier, multiplier, input_tokens, expected_costs):
+    module = load_module()
+    usage = {
+        "input_tokens": input_tokens,
+        "cached_input_tokens": 50_000,
+        "cache_write_input_tokens": 20_000,
+        "output_tokens": 10_000,
+    }
+
+    cost = module.calculate_event_cost("gpt-6.1-sol", usage, tier, {"last_token_usage": usage})
+
+    assert cost is not None
+    for key, expected in zip(("miss_cost", "hit_cost", "write_cost", "output_cost"), expected_costs):
+        assert cost[key] == pytest.approx(expected * multiplier)
+    assert cost["total_cost"] == pytest.approx(sum(expected_costs) * multiplier)
+    assert cost["cache_write_tokens"] == 20_000
+    assert cost["partial_unrecoverable_cache_write"] is False
+
+
+@pytest.mark.parametrize("cache_write_known", [False, True])
+def test_collect_usage_report_prices_gpt_6_1_sol_mixed_tiers_and_contexts(monkeypatch, tmp_path, cache_write_known):
+    module = load_module()
+    codex_home = tmp_path / "codex_home"
+    write_session_file(
+        codex_home,
+        "2026-10-13",
+        "2026-10-13T09-00-00",
+        "61616161-6161-4616-8616-616161616161",
+        [
+            turn_context_event("2026-10-13T01:00:00.000Z", "gpt-6.1-sol"),
+            token_event(
+                "2026-10-13T01:00:05.000Z", 100_000, 20_000, 10_000,
+                last_usage_extra={"cache_write_input_tokens": 0} if cache_write_known else None,
+            ),
+            thread_settings_applied_event("2026-10-13T01:00:10.000Z", "ultrafast"),
+            token_event(
+                "2026-10-13T01:00:15.000Z", 300_000, 50_000, 10_000,
+                last_usage_extra={"cache_write_input_tokens": 0} if cache_write_known else None,
+            ),
+            thread_settings_applied_event("2026-10-13T01:00:20.000Z", "fast"),
+            token_event(
+                "2026-10-13T01:00:25.000Z", 100_000, 20_000, 10_000,
+                last_usage_extra={"cache_write_input_tokens": 0} if cache_write_known else None,
+            ),
+        ],
+    )
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+    start_local = datetime(2026, 10, 13, tzinfo=module.ZoneInfo("Asia/Shanghai"))
+    end_local = datetime(2026, 10, 14, tzinfo=module.ZoneInfo("Asia/Shanghai"))
+
+    report = module.collect_usage_report(start_local, end_local)
+    total_cost, cost_status = module.calculate_models_cost(report["models"])
+    summary, detail = module.format_reports(report, start_local, end_local)
+
+    assert total_cost == pytest.approx(7.746)
+    assert cost_status == {"unknown_model": False, "unrecoverable_cache_write": not cache_write_known}
+    assert "估算总成本：$7.75" in summary
+    assert "估算成本：$7.75" in detail
+    assert "未计价" not in detail
 
 
 def test_calculate_cost_supports_gpt_5_6_sol():
